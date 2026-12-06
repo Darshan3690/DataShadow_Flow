@@ -1,13 +1,14 @@
-import { ArrowRight, Check, CheckCircle2, Copy, Cpu, ShieldAlert, Sparkles } from 'lucide-react';
-import { useState } from 'react';
-import type { FlowSnapshot, SensitivityTier } from '../types/datashadow';
+import { Activity, ArrowRight, Check, CheckCircle2, Copy, Cpu, ShieldAlert, Sparkles, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { FlowSnapshot, SensitivityTier, WireXrayEvent } from '../types/datashadow';
+import { clearWireXray, subscribeWireXray } from '../utils/wireXray';
 
 interface ShadowWireProps {
   snapshot: FlowSnapshot | null;
   onTestPiiGuard: () => Promise<void>;
 }
 
-type InspectorTab = 'classify' | 'decide' | 'wire' | 'reconstruct';
+type InspectorTab = 'classify' | 'decide' | 'wire' | 'xray' | 'reconstruct';
 
 const TIER_STYLES: Record<SensitivityTier, string> = {
   CRITICAL_PII: 'bg-[#DC2626]/10 text-[#DC2626]',
@@ -20,6 +21,11 @@ export function ShadowWire({ snapshot, onTestPiiGuard }: ShadowWireProps) {
   const [tab, setTab] = useState<InspectorTab>('wire');
   const [testingGuard, setTestingGuard] = useState(false);
   const [copiedWire, setCopiedWire] = useState(false);
+  const [xrayEvents, setXrayEvents] = useState<WireXrayEvent[]>([]);
+
+  useEffect(() => {
+    return subscribeWireXray(setXrayEvents);
+  }, []);
 
   if (!snapshot) {
     return (
@@ -55,6 +61,7 @@ export function ShadowWire({ snapshot, onTestPiiGuard }: ShadowWireProps) {
               { id: 'classify', label: 'Classify' },
               { id: 'decide', label: 'Decide' },
               { id: 'wire', label: 'Wire Diff' },
+              { id: 'xray', label: `X-Ray (${xrayEvents.length})` },
               { id: 'reconstruct', label: 'Reconstruct' },
             ] as const
           ).map((item) => (
@@ -164,6 +171,9 @@ export function ShadowWire({ snapshot, onTestPiiGuard }: ShadowWireProps) {
             <p className="mt-1 text-right font-mono text-[10px] text-[#6B6A65]">
               Wire footprint vs raw local vault
             </p>
+            <p className="mt-1.5 rounded-lg bg-white px-2.5 py-1 font-mono text-[10px] text-[#6366F1] border border-[#E6E4DD]">
+              {snapshot.diff.dpPerturbationNote}
+            </p>
           </div>
 
           <div className="space-y-1.5">
@@ -227,6 +237,69 @@ export function ShadowWire({ snapshot, onTestPiiGuard }: ShadowWireProps) {
           {snapshot.wireBlockedTestMessage && (
             <div className="rounded-xl border border-[#15803D]/30 bg-[#15803D]/5 p-2.5 font-mono text-[11px] text-[#15803D]">
               {snapshot.wireBlockedTestMessage}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'xray' && (
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-[#141413]">
+              <Activity className="h-3.5 w-3.5 text-[#6366F1]" />
+              Live Outgoing <code className="font-mono">/api/*</code> Fetch Interceptor
+            </p>
+            {xrayEvents.length > 0 && (
+              <button
+                type="button"
+                onClick={clearWireXray}
+                className="inline-flex items-center gap-1 rounded-full border border-[#E6E4DD] bg-[#FAF9F6] px-2.5 py-0.5 text-[10px] font-medium text-[#6B6A65] hover:text-[#141413] cursor-pointer"
+              >
+                <Trash2 className="h-3 w-3" /> Clear
+              </button>
+            )}
+          </div>
+
+          {xrayEvents.length === 0 ? (
+            <div className="rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] p-4 text-center text-xs text-[#6B6A65]">
+              Zero network calls intercepted yet. In Strict Local / Offline mode, this stays empty.
+            </div>
+          ) : (
+            <div className="max-h-96 space-y-2 overflow-auto pr-1">
+              {xrayEvents.map((ev) => (
+                <div
+                  key={ev.id}
+                  className="rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] p-3 font-mono text-[11px]"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-[#141413]">
+                      {ev.method} {ev.url}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                          ev.status === 200
+                            ? 'bg-[#15803D]/10 text-[#15803D]'
+                            : 'bg-[#DC2626]/10 text-[#DC2626]'
+                        }`}
+                      >
+                        {ev.status}
+                      </span>
+                      <span className="text-[10px] text-[#6B6A65]">
+                        {ev.requestBytes}B · {ev.durationMs}ms
+                      </span>
+                    </div>
+                  </div>
+                  {ev.requestPreview && (
+                    <pre className="mt-2 max-h-24 overflow-auto rounded-lg bg-[#141413] p-2 text-[10px] text-[#FAF9F6]">
+                      {ev.requestPreview}
+                    </pre>
+                  )}
+                  <p className="mt-1.5 truncate text-[10px] text-[#6B6A65]">
+                    Res: {ev.responsePreview}
+                  </p>
+                </div>
+              ))}
             </div>
           )}
         </div>

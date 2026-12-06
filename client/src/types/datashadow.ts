@@ -74,8 +74,22 @@ export interface MinimizationDiff {
   rawBytes: number;
   wireBytes: number;
   reductionPct: number;
+  epsilon: number;
+  dpPerturbationNote: string;
   strippedFields: string[];
   generalizedFields: Array<{ field: string; from: string; to: string }>;
+}
+
+export interface WireXrayEvent {
+  id: string;
+  timestamp: string;
+  method: string;
+  url: string;
+  status: number | 'BLOCKED_OR_OFFLINE';
+  durationMs: number;
+  requestBytes: number;
+  requestPreview: string;
+  responsePreview: string;
 }
 
 export interface ExecutionDecision {

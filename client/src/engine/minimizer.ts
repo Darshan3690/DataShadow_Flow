@@ -49,6 +49,13 @@ function toRunwayTier(months: number): MinimizedPayload['runwayTier'] {
   return '6m+';
 }
 
+function sampleLaplace(scale: number): number {
+  const bytes = new Uint32Array(1);
+  crypto.getRandomValues(bytes);
+  const u = Math.max(-0.4999, Math.min(0.4999, bytes[0] / 0xffffffff - 0.5));
+  return -scale * Math.sign(u) * Math.log(1 - 2 * Math.abs(u));
+}
+
 export function generateSessionToken(): string {
   const bytes = new Uint8Array(6);
   crypto.getRandomValues(bytes);
@@ -57,23 +64,38 @@ export function generateSessionToken(): string {
 }
 
 /**
- * Transforms raw profile + local derived metrics into a k-anonymous wire DTO.
- * Zero raw PII or exact sensitive numbers leave the browser.
+ * Transforms raw profile + local derived metrics into a k-anonymous wire DTO
+ * with calibrated Differential Privacy (epsilon) perturbation.
  */
 export function minimizeForWire(
   profile: RawProfile,
   metrics: LocalMetrics,
   sessionToken = generateSessionToken(),
+  epsilon = 1.5,
 ): { wirePayload: MinimizedPayload; diff: MinimizationDiff } {
+  const clampedEps = Math.max(0.5, Math.min(2.0, epsilon));
+  // Higher privacy (lower epsilon) injects larger Laplace perturbation before bucketing
+  const dpActive = clampedEps < 1.5;
+  const incomeJitter = dpActive ? sampleLaplace(12_000 / clampedEps) : 0;
+  const dtiJitter = dpActive ? sampleLaplace(3.5 / clampedEps) : 0;
+  const amountStep = clampedEps <= 0.75 ? 5000 : clampedEps < 1.5 ? 2500 : 1;
+
+  const noisyIncome = Math.max(0, profile.annualIncome + incomeJitter);
+  const noisyDti = Math.max(0, metrics.dtiPct + dtiJitter);
+  const roundedAmount =
+    amountStep > 1
+      ? Math.max(1000, Math.round(profile.requestedAmount / amountStep) * amountStep)
+      : Math.round(profile.requestedAmount);
+
   const wirePayload: MinimizedPayload = {
     sessionToken,
-    incomeBand: toIncomeBand(profile.annualIncome),
+    incomeBand: toIncomeBand(noisyIncome),
     ageBand: toAgeBand(metrics.age),
-    dtiTier: toDtiTier(metrics.dtiPct),
+    dtiTier: toDtiTier(noisyDti),
     creditTier: toCreditTier(profile.creditScore),
     utilizationBand: toUtilizationBand(metrics.creditUtilizationPct),
     runwayTier: toRunwayTier(metrics.runwayMonths),
-    requestedAmount: Math.round(profile.requestedAmount),
+    requestedAmount: roundedAmount,
     tenureMonths: Math.round(profile.tenureMonths),
     goalType: profile.goalType,
     redactedIntentTags: metrics.redactedIntentTags,
@@ -83,10 +105,16 @@ export function minimizeForWire(
   const wireBytes = new TextEncoder().encode(JSON.stringify(wirePayload)).length;
   const reductionPct = Math.max(0, Math.round(((rawBytes - wireBytes) / Math.max(1, rawBytes)) * 100));
 
+  const dpPerturbationNote = dpActive
+    ? `ε=${clampedEps.toFixed(2)} DP active: Laplace noise applied + amount rounded to $${amountStep.toLocaleString()} step.`
+    : `ε=${clampedEps.toFixed(2)} High Precision: k-anonymous bucketing only.`;
+
   const diff: MinimizationDiff = {
     rawBytes,
     wireBytes,
     reductionPct,
+    epsilon: clampedEps,
+    dpPerturbationNote,
     strippedFields: [
       'fullName',
       'email',
@@ -117,9 +145,9 @@ export function minimizeForWire(
         to: wirePayload.creditTier,
       },
       {
-        field: 'liquidSavings',
-        from: `$${profile.liquidSavings.toLocaleString()}`,
-        to: wirePayload.runwayTier,
+        field: 'requestedAmount',
+        from: `$${profile.requestedAmount.toLocaleString()}`,
+        to: `$${wirePayload.requestedAmount.toLocaleString()}`,
       },
     ],
   };

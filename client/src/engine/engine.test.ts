@@ -72,4 +72,17 @@ describe('DataShadow Zero-Trust Engine', () => {
     expect(Number.isFinite(metrics.dtiPct)).toBe(true);
     expect(metrics.dtiPct).toBe(0);
   });
+
+  it('applies Differential Privacy rounding and note when epsilon is strict (0.5)', () => {
+    const { metrics } = computeLocalMetrics(sample);
+    const { wirePayload, diff } = minimizeForWire(
+      { ...sample, requestedAmount: 32400 },
+      metrics,
+      'tok_dp_test',
+      0.5,
+    );
+    expect(wirePayload.requestedAmount % 5000).toBe(0);
+    expect(diff.epsilon).toBe(0.5);
+    expect(diff.dpPerturbationNote).toContain('DP active');
+  });
 });

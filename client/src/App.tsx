@@ -10,7 +10,8 @@ import { evaluateLocally, loadCachedRules } from './engine/localFallback';
 import { minimizeForWire } from './engine/minimizer';
 import { reconstructResults } from './engine/reconstructor';
 import { decideExecutionPlan } from './engine/router';
-import { clearEncryptedVault, loadEncryptedProfile, saveEncryptedProfile } from './storage/vault';
+import { loadEncryptedProfile, saveEncryptedProfile, clearEncryptedVault } from './storage/vault';
+import { installWireXrayInterceptor } from './utils/wireXray';
 import type {
   ClassifiedField,
   FlowSnapshot,
@@ -24,6 +25,7 @@ export function App() {
   const [profile, setProfile] = useState<RawProfile>(PROFILE_PRESETS[0].profile);
   const [activePresetId, setActivePresetId] = useState<string | null>(PROFILE_PRESETS[0].id);
   const [policy, setPolicy] = useState<RoutingPolicy>('auto');
+  const [epsilon, setEpsilon] = useState<number>(1.5);
   const [online, setOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
@@ -70,12 +72,21 @@ export function App() {
   );
 
   const executeFlow = useCallback(
-    async (targetProfile: RawProfile = profile, targetPolicy: RoutingPolicy = policy) => {
+    async (
+      targetProfile: RawProfile = profile,
+      targetPolicy: RoutingPolicy = policy,
+      targetEpsilon: number = epsilon,
+    ) => {
       setIsRunning(true);
       setApiError(null);
       try {
         const { classified, metrics } = await runInWorker(targetProfile);
-        const { wirePayload, diff } = minimizeForWire(targetProfile, metrics);
+        const { wirePayload, diff } = minimizeForWire(
+          targetProfile,
+          metrics,
+          undefined,
+          targetEpsilon,
+        );
         const vaultEncryptedAt = await saveEncryptedProfile(targetProfile, wirePayload.sessionToken);
 
         const rttStart = performance.now();
@@ -134,10 +145,11 @@ export function App() {
         setIsRunning(false);
       }
     },
-    [online, policy, profile, runInWorker],
+    [epsilon, online, policy, profile, runInWorker],
   );
 
   useEffect(() => {
+    installWireXrayInterceptor();
     const onOnline = () => setOnline(true);
     const onOffline = () => setOnline(false);
     window.addEventListener('online', onOnline);
@@ -315,13 +327,18 @@ export function App() {
         policy={policy}
         onPolicyChange={(next) => {
           setPolicy(next);
-          void executeFlow(profile, next);
+          void executeFlow(profile, next, epsilon);
+        }}
+        epsilon={epsilon}
+        onEpsilonChange={(nextEps) => {
+          setEpsilon(nextEps);
+          void executeFlow(profile, policy, nextEps);
         }}
         online={online}
         isRunning={isRunning}
         isDirty={isDirty}
         activeMode={snapshot?.result.executionMode ?? null}
-        onRun={() => void executeFlow(profile, policy)}
+        onRun={() => void executeFlow(profile, policy, epsilon)}
       />
     </div>
   );

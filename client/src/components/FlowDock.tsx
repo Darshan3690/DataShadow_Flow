@@ -4,6 +4,8 @@ import type { ExecutionMode, RoutingPolicy } from '../types/datashadow';
 interface FlowDockProps {
   policy: RoutingPolicy;
   onPolicyChange: (policy: RoutingPolicy) => void;
+  epsilon: number;
+  onEpsilonChange: (epsilon: number) => void;
   online: boolean;
   isRunning: boolean;
   isDirty: boolean;
@@ -16,6 +18,8 @@ const WAVE_BARS = [0, 1, 2, 3, 4];
 export function FlowDock({
   policy,
   onPolicyChange,
+  epsilon,
+  onEpsilonChange,
   online,
   isRunning,
   isDirty,
@@ -25,7 +29,7 @@ export function FlowDock({
   const effectiveOnline = online && policy !== 'simulated-offline';
 
   return (
-    <div className="fixed bottom-5 left-1/2 z-40 w-[min(94vw,780px)] -translate-x-1/2">
+    <div className="fixed bottom-5 left-1/2 z-40 w-[min(96vw,880px)] -translate-x-1/2">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6E4DD] bg-white/85 px-4 py-2.5 shadow-[0_16px_44px_rgba(20,20,19,0.1)] ring-1 ring-black/[0.03] backdrop-blur-xl sm:rounded-full">
         <div className="flex items-center gap-3">
           <div className="flex h-8 items-center gap-0.5 rounded-full bg-[#F4F2EC] px-2.5">
@@ -75,7 +79,26 @@ export function FlowDock({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <label
+            className="flex items-center gap-1.5 rounded-full border border-[#E6E4DD] bg-[#FAF9F6] px-2.5 py-1 text-[11px]"
+            title="Differential Privacy Budget (lower epsilon = stronger noise)"
+          >
+            <span className="font-mono text-[10px] font-medium text-[#141413]">
+              ε={epsilon.toFixed(2)}
+            </span>
+            <input
+              type="range"
+              min={0.5}
+              max={2.0}
+              step={0.25}
+              value={epsilon}
+              onChange={(e) => onEpsilonChange(Number(e.target.value))}
+              aria-label="Differential Privacy Epsilon Budget"
+              className="h-1 w-16 accent-[#141413] cursor-pointer"
+            />
+          </label>
+
           <div
             role="group"
             aria-label="Execution Routing Policy"
