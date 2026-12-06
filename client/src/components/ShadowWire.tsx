@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Cpu, ShieldAlert, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Copy, Cpu, ShieldAlert, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import type { FlowSnapshot, SensitivityTier } from '../types/datashadow';
 
@@ -19,6 +19,7 @@ const TIER_STYLES: Record<SensitivityTier, string> = {
 export function ShadowWire({ snapshot, onTestPiiGuard }: ShadowWireProps) {
   const [tab, setTab] = useState<InspectorTab>('wire');
   const [testingGuard, setTestingGuard] = useState(false);
+  const [copiedWire, setCopiedWire] = useState(false);
 
   if (!snapshot) {
     return (
@@ -131,25 +132,38 @@ export function ShadowWire({ snapshot, onTestPiiGuard }: ShadowWireProps) {
 
       {tab === 'wire' && (
         <div className="space-y-3">
-          <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] p-3 text-center">
-            <div>
-              <p className="text-[10px] text-[#6B6A65]">Raw Local Size</p>
-              <p className="font-mono text-sm font-semibold text-[#141413]">
-                {snapshot.diff.rawBytes} B
-              </p>
+          <div className="rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] p-3">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div>
+                <p className="text-[10px] text-[#6B6A65]">Raw Local Size</p>
+                <p className="font-mono text-sm font-semibold text-[#141413]">
+                  {snapshot.diff.rawBytes} B
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] text-[#6B6A65]">Wire Size</p>
+                <p className="font-mono text-sm font-semibold text-[#15803D]">
+                  {snapshot.diff.wireBytes} B
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] text-[#6B6A65]">Minimized</p>
+                <p className="font-mono text-sm font-semibold text-[#6366F1]">
+                  -{snapshot.diff.reductionPct}%
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-[10px] text-[#6B6A65]">Wire Size</p>
-              <p className="font-mono text-sm font-semibold text-[#15803D]">
-                {snapshot.diff.wireBytes} B
-              </p>
+            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#E6E4DD]">
+              <div
+                className="h-full rounded-full bg-[#15803D] transition-all duration-500"
+                style={{
+                  width: `${Math.max(8, Math.round((snapshot.diff.wireBytes / Math.max(1, snapshot.diff.rawBytes)) * 100))}%`,
+                }}
+              />
             </div>
-            <div>
-              <p className="text-[10px] text-[#6B6A65]">Minimized</p>
-              <p className="font-mono text-sm font-semibold text-[#6366F1]">
-                -{snapshot.diff.reductionPct}%
-              </p>
-            </div>
+            <p className="mt-1 text-right font-mono text-[10px] text-[#6B6A65]">
+              Wire footprint vs raw local vault
+            </p>
           </div>
 
           <div className="space-y-1.5">
@@ -170,9 +184,23 @@ export function ShadowWire({ snapshot, onTestPiiGuard }: ShadowWireProps) {
           </div>
 
           <div>
-            <p className="mb-1 text-[11px] font-medium text-[#141413]">
-              Actual Wire Payload (Zero PII)
-            </p>
+            <div className="mb-1 flex items-center justify-between">
+              <p className="text-[11px] font-medium text-[#141413]">
+                Actual Wire Payload (Zero PII)
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(JSON.stringify(snapshot.wirePayload, null, 2));
+                  setCopiedWire(true);
+                  setTimeout(() => setCopiedWire(false), 1500);
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-[#E6E4DD] bg-[#FAF9F6] px-2 py-0.5 text-[10px] font-medium text-[#6B6A65] hover:text-[#141413] cursor-pointer"
+              >
+                {copiedWire ? <Check className="h-3 w-3 text-[#15803D]" /> : <Copy className="h-3 w-3" />}
+                {copiedWire ? 'Copied' : 'Copy JSON'}
+              </button>
+            </div>
             <pre className="max-h-52 overflow-auto rounded-xl border border-[#E6E4DD] bg-[#141413] p-3 font-mono text-[11px] text-[#FAF9F6]">
               {JSON.stringify(snapshot.wirePayload, null, 2)}
             </pre>
