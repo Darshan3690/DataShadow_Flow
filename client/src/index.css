@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #FAF9F6;
+    color: #141413;
+  }
+}
+
+@keyframes flow-wave {
+  0%, 100% {
+    transform: scaleY(0.35);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.animate-flow-wave {
+  animation: flow-wave 1.1s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@starting-style {
+  .flow-enter {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.flow-enter {
+  transition: opacity 220ms ease-out, transform 220ms ease-out;
+}

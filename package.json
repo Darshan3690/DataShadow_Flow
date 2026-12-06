@@ -1,0 +1,10 @@
+{
+  "name": "datashadow-flow",
+  "private": true,
+  "scripts": {
+    "dev:server": "pnpm --filter server dev",
+    "dev:client": "pnpm --filter client dev",
+    "test": "pnpm --filter server test; pnpm --filter client test",
+    "build": "pnpm --filter server build; pnpm --filter client build"
+  }
+}
