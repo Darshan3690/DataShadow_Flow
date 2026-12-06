@@ -25,8 +25,8 @@ export function FlowDock({
   const effectiveOnline = online && policy !== 'simulated-offline';
 
   return (
-    <div className="fixed bottom-5 left-1/2 z-40 w-[min(94vw,760px)] -translate-x-1/2">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6E4DD] bg-white/90 px-4 py-2.5 shadow-[0_12px_36px_rgba(20,20,19,0.08)] backdrop-blur-md sm:rounded-full">
+    <div className="fixed bottom-5 left-1/2 z-40 w-[min(94vw,780px)] -translate-x-1/2">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6E4DD] bg-white/85 px-4 py-2.5 shadow-[0_16px_44px_rgba(20,20,19,0.1)] ring-1 ring-black/[0.03] backdrop-blur-xl sm:rounded-full">
         <div className="flex items-center gap-3">
           <div className="flex h-8 items-center gap-0.5 rounded-full bg-[#F4F2EC] px-2.5">
             {WAVE_BARS.map((bar) => (
