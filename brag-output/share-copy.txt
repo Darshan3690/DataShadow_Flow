@@ -1,0 +1,1 @@
+Most fintech apps demand your PAN/SSN, exact salary, and full bank CSV just to check loan eligibility. DataShadow Flow flips it: sensitive classification, Differential Privacy (ε) bucketing, and EMI reconstruction stay inside your browser—while the server stays blind and rejects raw PII with HTTP 422.
