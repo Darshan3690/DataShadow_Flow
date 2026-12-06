@@ -216,13 +216,26 @@ export function App() {
               DataShadow Flow
             </h1>
           </div>
-          <p className="max-w-md text-xs leading-relaxed text-[#6B6A65]">
-            Sensitive computation stays in your browser. Only k-anonymous derived bands cross the
-            wire, and personalized results are reconstructed locally.
-          </p>
+          <div className="flex items-center gap-4">
+            <div
+              aria-hidden="true"
+              className="scene-3d hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#E6E4DD] bg-white shadow-xs sm:flex"
+            >
+              <div className="relative flex h-10 w-10 items-center justify-center">
+                <div className="orbit-ring-3d absolute inset-0 rounded-full border-2 border-[#6366F1]/50" />
+                <div className="float-3d flex h-5 w-5 items-center justify-center rounded-md bg-[#141413] shadow-sm">
+                  <Lock className="h-2.5 w-2.5 text-[#FAF9F6]" />
+                </div>
+              </div>
+            </div>
+            <p className="max-w-md text-xs leading-relaxed text-[#6B6A65]">
+              Sensitive computation stays in your browser. Only k-anonymous derived bands cross the
+              wire, and personalized results are reconstructed locally.
+            </p>
+          </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="scene-3d mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {[
             {
               step: '01 · Classify',
@@ -251,7 +264,7 @@ export function App() {
           ].map((stage) => (
             <div
               key={stage.step}
-              className="rounded-xl border border-[#E6E4DD] bg-white/80 px-3 py-2 shadow-2xs"
+              className="card-3d rounded-xl border border-[#E6E4DD] bg-white/85 px-3 py-2.5 shadow-2xs"
             >
               <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#6B6A65]">
                 {stage.step}

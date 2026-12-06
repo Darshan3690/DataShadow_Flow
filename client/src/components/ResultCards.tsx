@@ -70,11 +70,11 @@ export function ResultCards({ result, csvCategoryTotals }: ResultCardsProps) {
         </div>
       )}
 
-      <div className="space-y-2.5">
+      <div className="scene-3d space-y-2.5">
         {result.offers.map((offer, idx) => (
           <div
             key={offer.offerId}
-            className={`rounded-xl border p-4 transition-all ${
+            className={`card-3d rounded-xl border p-4 transition-all ${
               idx === 0
                 ? 'border-[#15803D]/35 bg-white shadow-[0_2px_12px_rgba(21,128,61,0.06)]'
                 : 'border-[#E6E4DD] bg-[#FAF9F6]/80 hover:border-[#141413]/30'
