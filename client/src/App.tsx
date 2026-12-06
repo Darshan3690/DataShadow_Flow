@@ -201,24 +201,65 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] pb-36 text-[#141413] sm:pb-28">
-      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 pt-7 pb-5">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-[#6B6A65]">
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#E6E4DD] bg-white px-2.5 py-0.5 text-[#15803D]">
-              <ShieldCheck className="h-3.5 w-3.5" /> Zero-Trust Browser-First
-            </span>
-            <span className="inline-flex items-center gap-1 font-mono text-[11px]">
-              <Lock className="h-3 w-3" /> WebCrypto + Worker
-            </span>
+      <header className="mx-auto max-w-6xl px-5 pt-7 pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-medium text-[#6B6A65]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#E6E4DD] bg-white px-2.5 py-0.5 text-[#15803D] shadow-2xs">
+                <ShieldCheck className="h-3.5 w-3.5" /> Zero-Trust Browser-First
+              </span>
+              <span className="inline-flex items-center gap-1 font-mono text-[11px]">
+                <Lock className="h-3 w-3" /> WebCrypto + Worker
+              </span>
+            </div>
+            <h1 className="mt-2 font-serif text-4xl tracking-tight text-[#141413] sm:text-5xl">
+              DataShadow Flow
+            </h1>
           </div>
-          <h1 className="mt-2 font-serif text-4xl tracking-tight text-[#141413]">
-            DataShadow Flow
-          </h1>
+          <p className="max-w-md text-xs leading-relaxed text-[#6B6A65]">
+            Sensitive computation stays in your browser. Only k-anonymous derived bands cross the
+            wire, and personalized results are reconstructed locally.
+          </p>
         </div>
-        <p className="max-w-md text-xs leading-relaxed text-[#6B6A65]">
-          Sensitive computation stays in your browser. Only k-anonymous derived bands cross the
-          wire, and personalized results are reconstructed locally.
-        </p>
+
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            {
+              step: '01 · Classify',
+              detail: snapshot
+                ? `${snapshot.classified.length} fields tagged`
+                : 'Scanning PII…',
+            },
+            {
+              step: '02 · Local Compute',
+              detail: snapshot
+                ? `DTI ${snapshot.metrics.dtiPct.toFixed(1)}% in Worker`
+                : 'Web Worker ready',
+            },
+            {
+              step: '03 · Minimize',
+              detail: snapshot
+                ? `${snapshot.diff.reductionPct}% stripped on wire`
+                : 'k-anonymous bands',
+            },
+            {
+              step: '04 · Reconstruct',
+              detail: snapshot
+                ? `${snapshot.result.executionMode}`
+                : 'Local hydration',
+            },
+          ].map((stage) => (
+            <div
+              key={stage.step}
+              className="rounded-xl border border-[#E6E4DD] bg-white/80 px-3 py-2 shadow-2xs"
+            >
+              <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#6B6A65]">
+                {stage.step}
+              </p>
+              <p className="mt-0.5 truncate text-xs font-medium text-[#141413]">{stage.detail}</p>
+            </div>
+          ))}
+        </div>
       </header>
 
       <main className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-5 lg:grid-cols-12">
@@ -244,7 +285,10 @@ export function App() {
             }}
             onClearVault={() => void handleClearVault()}
           />
-          <ResultCards result={snapshot?.result ?? null} />
+          <ResultCards
+            result={snapshot?.result ?? null}
+            csvCategoryTotals={snapshot?.metrics.csvCategoryTotals}
+          />
         </div>
 
         <div className="lg:col-span-5">
